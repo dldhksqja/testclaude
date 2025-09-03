@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>그래프와 트리 시각화 도구</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <header class="header">
+            <h1>그래프와 트리 시각화 도구</h1>
+            <p>고등학교 정보 교과용 학습 도구</p>
+        </header>
+
+        <!-- 상단 툴바 -->
+        <div class="toolbar">
+            <!-- 모드 전환 -->
+            <div class="mode-selector">
+                <button id="graph-mode" class="mode-btn active">그래프 모드</button>
+                <button id="tree-mode" class="mode-btn">트리 모드</button>
+            </div>
+
+            <!-- 기본 조작 버튼 -->
+            <div class="tool-group">
+                <button id="add-node-btn" class="tool-btn">
+                    <span>+</span> 노드 추가
+                </button>
+                <button id="add-edge-btn" class="tool-btn">
+                    <span>↔</span> 간선 추가
+                </button>
+                <button id="delete-btn" class="tool-btn danger">
+                    <span>×</span> 삭제
+                </button>
+            </div>
+
+            <!-- 그래프 전용 옵션 -->
+            <div id="graph-options" class="tool-group">
+                <label class="toggle-container">
+                    <input type="checkbox" id="directed-toggle">
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-label">방향 그래프</span>
+                </label>
+                <label class="toggle-container">
+                    <input type="checkbox" id="weighted-toggle">
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-label">가중치 표시</span>
+                </label>
+            </div>
+
+            <!-- 알고리즘 실행 -->
+            <div class="tool-group">
+                <select id="algorithm-select" class="algorithm-select">
+                    <option value="">알고리즘 선택</option>
+                    <optgroup label="그래프 알고리즘" id="graph-algorithms">
+                        <option value="dfs">깊이 우선 탐색 (DFS)</option>
+                        <option value="bfs">너비 우선 탐색 (BFS)</option>
+                        <option value="dijkstra">최단경로 (다익스트라)</option>
+                    </optgroup>
+                    <optgroup label="트리 알고리즘" id="tree-algorithms">
+                        <option value="preorder">전위 순회</option>
+                        <option value="inorder">중위 순회</option>
+                        <option value="postorder">후위 순회</option>
+                        <option value="height">트리 높이 계산</option>
+                    </optgroup>
+                </select>
+                <button id="run-algorithm-btn" class="tool-btn primary">실행</button>
+                <button id="stop-algorithm-btn" class="tool-btn" style="display: none;">중지</button>
+            </div>
+
+            <!-- 속도 조절 -->
+            <div class="speed-control">
+                <label for="speed-slider">실행 속도:</label>
+                <input type="range" id="speed-slider" min="1" max="10" value="5" class="speed-slider">
+                <span id="speed-value">5</span>
+            </div>
+
+            <!-- 파일 조작 -->
+            <div class="tool-group">
+                <button id="clear-btn" class="tool-btn">초기화</button>
+                <button id="save-btn" class="tool-btn">저장</button>
+                <button id="load-btn" class="tool-btn">불러오기</button>
+                <input type="file" id="file-input" style="display: none;" accept=".json">
+            </div>
+
+            <!-- 예제 템플릿 -->
+            <div class="tool-group">
+                <select id="template-select" class="template-select">
+                    <option value="">예제 선택</option>
+                    <optgroup label="그래프 예제" id="graph-templates">
+                        <option value="complete">완전 그래프</option>
+                        <option value="star">별 그래프</option>
+                        <option value="cycle">사이클 그래프</option>
+                        <option value="path">경로 그래프</option>
+                    </optgroup>
+                    <optgroup label="트리 예제" id="tree-templates">
+                        <option value="binary-tree">이진 트리</option>
+                        <option value="binary-search-tree">이진 검색 트리</option>
+                        <option value="heap">힙 트리</option>
+                        <option value="balanced">균형 트리</option>
+                    </optgroup>
+                </select>
+                <button id="load-template-btn" class="tool-btn">템플릿 로드</button>
+            </div>
+        </div>
+
+        <!-- 메인 컨텐츠 영역 -->
+        <div class="main-content">
+            <!-- 캔버스 영역 -->
+            <div class="canvas-container">
+                <svg id="canvas" width="800" height="600" viewBox="0 0 800 600">
+                    <!-- 격자 패턴 정의 -->
+                    <defs>
+                        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e0e0e0" stroke-width="1"/>
+                        </pattern>
+                        <!-- 화살표 마커 정의 -->
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+                        </marker>
+                    </defs>
+                    <!-- 격자 배경 -->
+                    <rect width="100%" height="100%" fill="url(#grid)"/>
+                    
+                    <!-- 간선 그룹 -->
+                    <g id="edges"></g>
+                    <!-- 노드 그룹 -->
+                    <g id="nodes"></g>
+                </svg>
+                
+                <!-- 캔버스 컨트롤 -->
+                <div class="canvas-controls">
+                    <button id="zoom-in-btn" class="canvas-btn">+</button>
+                    <button id="zoom-out-btn" class="canvas-btn">−</button>
+                    <button id="reset-view-btn" class="canvas-btn">⌂</button>
+                </div>
+            </div>
+
+            <!-- 사이드바 -->
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>현재 상태</h3>
+                    <div id="graph-info">
+                        <div class="info-item">
+                            <span class="info-label">노드 수:</span>
+                            <span id="node-count">0</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">간선 수:</span>
+                            <span id="edge-count">0</span>
+                        </div>
+                        <div class="info-item" id="tree-height-info" style="display: none;">
+                            <span class="info-label">트리 높이:</span>
+                            <span id="tree-height">0</span>
+                        </div>
+                        <div class="info-item" id="tree-balance-info" style="display: none;">
+                            <span class="info-label">균형 트리:</span>
+                            <span id="tree-balance">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>알고리즘 실행 결과</h3>
+                    <div id="algorithm-result">
+                        <div id="algorithm-steps"></div>
+                        <div id="algorithm-explanation"></div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>사용법</h3>
+                    <div id="instructions">
+                        <div id="graph-instructions">
+                            <p>• 클릭: 노드 추가</p>
+                            <p>• 우클릭: 삭제</p>
+                            <p>• 드래그: 노드 이동</p>
+                            <p>• 두 노드 클릭: 간선 연결</p>
+                        </div>
+                        <div id="tree-instructions" style="display: none;">
+                            <p>• 클릭: 자식 노드 추가</p>
+                            <p>• 우클릭: 노드 삭제</p>
+                            <p>• 더블클릭: 노드 값 편집</p>
+                            <p>• 사이클은 자동으로 방지됩니다</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 다이얼로그 -->
+    <div id="modal-overlay" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">제목</h3>
+                <button id="modal-close" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-text"></div>
+                <input type="text" id="modal-input" style="display: none;">
+                <input type="number" id="modal-number" style="display: none;">
+            </div>
+            <div class="modal-footer">
+                <button id="modal-cancel" class="modal-btn">취소</button>
+                <button id="modal-ok" class="modal-btn primary">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
